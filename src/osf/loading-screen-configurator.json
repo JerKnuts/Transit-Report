@@ -143,6 +143,27 @@
         "default": true
       },
       {
+        "key": "music_volume",
+        "label": "Loading music volume",
+        "hint": "Adjust the volume of loading music. 100% is the default.",
+        "type": "enum",
+        "default": "100",
+        "options": {
+          "50": "50%",
+          "75": "75%",
+          "100": "100%",
+          "125": "125%",
+          "150": "150%"
+        }
+      },
+      {
+        "key": "confirm_after_loading",
+        "label": "Exit confirmation",
+        "hint": "Keep the full loading screen open until you press A on controller or E on keyboard.",
+        "type": "bool",
+        "default": false
+      },
+      {
         "key": "clock",
         "label": "Local PC time",
         "hint": "Your computer clock in its local time zone. Updates during loading.",

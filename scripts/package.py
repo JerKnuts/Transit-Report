@@ -13,6 +13,10 @@ for art in (r/'assets/extra-artwork/runtime').glob('*.swf'):
 for art in (r/'assets/themes').rglob('*.swf'):copy(art.relative_to(r),Path('Core/Interface/TransitReport/Defaults')/art.name)
 shutil.copytree(r/'installer/fomod',p/'fomod',dirs_exist_ok=True)
 copy('assets/audio/Far Horizon.wav','Core/Interface/TransitReport/Audio/Far Horizon.wav')
+for theme in sorted((r/'assets/themes').iterdir()):
+ if theme.is_dir():
+  track=theme.name+'.wav'
+  copy(Path('assets/audio/factions')/track,Path('Core/Interface/TransitReport/Audio/Factions')/track)
 for f in (r/'build/ui/loading').glob('*.swf'):copy(f.relative_to(r),Path('Core/Interface')/f.name)
 assert (p/'Core/Interface/loadingmenu.swf').is_file(),'Run build-ui.ps1 first'
 copy('native/staged/SFSE/Plugins/LSCNativeBridge.dll','Core/SFSE/Plugins/LSCNativeBridge.dll')

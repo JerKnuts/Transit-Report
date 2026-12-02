@@ -3,7 +3,7 @@ const source=fs.readFileSync('src/loading/CustomArtwork.as.inc','utf8');
 function method(name,parameters){
  const start=source.indexOf('private function '+name+'(');assert(start>=0);const a=source.indexOf('{',start);let i=a+1,depth=1;
  while(depth){if(source[i]==='{')depth++;if(source[i]==='}')depth--;i++;}
- const body=source.slice(a+1,i-1).replace(/var (\w+):\w+/g,'let $1').replace(/function\(event:Event\):void/g,'function(event)').replace(/ as \w+/g,'').replace(/catch\((\w+):\w+\)/g,'catch($1)').replace(/\bint\(/g,'Math.trunc(');
+ const body=source.slice(a+1,i-1).replace(/var (\w+):\w+/g,'let $1').replace(/function\(event:Event\):void/g,'function(event)').replace(/ as \w+/g,'').replace(/(\w+) is MovieClip/g,'$1 instanceof MovieClip').replace(/(\w+) is String/g,'typeof $1 === "string"').replace(/catch\((\w+):\w+\)/g,'catch($1)').replace(/\bint\(/g,'Math.trunc(');
  return new Function(...parameters,'with(this){'+body+'}');
 }
 const created=[];
@@ -61,3 +61,26 @@ for(const index of [0,1,2]){const m=model();m.TRArtRequested[index]=105;const lo
 for(const index of [0,1,2]){const m=model();m.TRArtRequested[index]=106;const loader=invoke(m,index,true);assert.equal(loader.url,"TransitReport/Defaults/"+(index<2?"united-colonies-coin.swf":"united-colonies-wallpaper.swf"));}
 
 const inactive=model();inactive.TRArtWasFullActive=false;const before=created.length;invoke(inactive,0,false);assert.equal(created.length,before,"Inactive menus must not consume a Custom random selection");
+
+function MovieClip(value){return value;}
+for(const theme of ['constellation','crimson-fleet','freestar-collective','house-varuun','ryujin-industries','trackers-alliance','united-colonies']){
+ for(const [random,frame] of [[0,1],[0.5,346],[0.99,691]]){
+  const modelWithCycle=model(), visited=[];
+  modelWithCycle.TRArtRequested[2]=106;
+  modelWithCycle.Math.random=()=>random;
+  Object.assign(modelWithCycle,{
+   TR_WALLPAPER_COUNT:3,TR_WALLPAPER_SLOT_FRAMES:345,
+   LSCNativePickArtwork:()=>theme+'-wallpaper-cycle.swf',
+   MovieClip,getTimer:()=>1234,TRArtWallpaperStart:-1,TRArtWallpaperOffset:0
+  });
+  const loader=invoke(modelWithCycle,2,true);
+  assert.equal(loader.url,'TransitReport/Defaults/'+theme+'-wallpaper-cycle.swf');
+  loader.content=Object.assign(Object.create(MovieClip.prototype),{
+   width:1938,height:811,totalFrames:1035,getBounds(){return this;},gotoAndStop(frame){visited.push(frame);}
+  });
+  loader.events.complete({});
+  assert.deepEqual(visited,[frame]);
+  assert.equal(modelWithCycle.TRArtWallpaperStart,1234);
+ }
+}
+console.log('Passed: each theme picks any of its three wallpaper starting frames.');

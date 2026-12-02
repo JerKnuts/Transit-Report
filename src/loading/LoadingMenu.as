@@ -5,6 +5,7 @@ package
    import Shared.AS3.IMenu;
    import Shared.Components.ContentLoaders.ImageLoaderClip;
    import Shared.GlobalFunc;
+   import Shared.PlatformUtils;
    import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
    import flash.display.MovieClip;
@@ -21,6 +22,7 @@ package
    import flash.events.Event;
    import flash.events.TimerEvent;
    import flash.geom.Rectangle;
+   import flash.text.TextField;
    import flash.utils.Timer;
    import flash.utils.getTimer;
    import scaleform.gfx.Extensions;
@@ -140,6 +142,23 @@ package
          super();
          Extensions.enabled = true;
          this.TRArtInit();
+         this.LSCConfirmationPrompt = this.getChildByName("LSCContinue_mc") as MovieClip;
+         if(this.LSCConfirmationPrompt != null)
+         {
+            this.LSCConfirmationPrompt.visible = false;
+            this.LSCConfirmationPrompt.mouseEnabled = false;
+            this.LSCConfirmationPrompt.mouseChildren = false;
+            var caption:TextField = this.LSCConfirmationPrompt.getChildByName("LSCContinue_tf") as TextField;
+            if(caption != null)
+            {
+               caption.width = 133;
+               caption.height = 46;
+               caption.wordWrap = false;
+               caption.selectable = false;
+               caption.background = false;
+               GlobalFunc.SetText(caption,"Continue",false);
+            }
+         }
          this.InMinimalMode = true;
          BSUIDataManager.Subscribe("LoadingMenuData",this.OnLoadingMenuDataUpdate);
          GlobalFunc.SetText(this.LeftText_mc.LoadScreenText_tf," ",false);
@@ -344,7 +363,7 @@ package
             var snapshot:Object;
             if(this.LSCNeedsStatsPost)
             {
-               snapshot = this.LSCNativeGetSnapshot({character:this.LSCLastName, level:this.LSCLevel, xp:this.LSCXP, nextXP:this.LSCNextXP, panelActive:!this.InMinimalMode && !this.LSCShortMode && this.LeftText_mc.visible, clientLoadMode:this.LSCClientLoadMode});
+               snapshot = this.LSCNativeGetSnapshot({character:this.LSCLastName, level:this.LSCLevel, xp:this.LSCXP, nextXP:this.LSCNextXP, panelActive:!this.InMinimalMode && !this.LSCShortMode && this.LeftText_mc.visible, clientLoadMode:this.LSCClientLoadMode, confirmationPromptVisible:this.LSCConfirmationPrompt != null && this.LSCConfirmationPrompt.visible});
                this.LSCNeedsStatsPost = false;
             }
             else
@@ -354,6 +373,7 @@ package
             this.LSCReadOptions(snapshot);
             this.LSCEnsureInitialSavePanel(snapshot);
             this.LSCUpdateTip(snapshot);
+            this.LSCUpdateConfirmationPrompt(snapshot != null && Boolean(snapshot.awaitingConfirmation));
             this.LSCDrawExtras(snapshot);
             if(snapshot == null || !snapshot.ready)
             {
@@ -403,6 +423,34 @@ package
          this.LeftText_mc.visible = true;
          this.BlackRect_mc.visible = true;
          this.LSCNeedsStatsPost = true;
+      }
+
+      private var LSCConfirmationPrompt:MovieClip;
+
+      private function LSCUpdateConfirmationPrompt(show:Boolean) : void
+      {
+         if(this.LSCConfirmationPrompt == null)return;
+         if(show)
+         {
+            var usingController:Boolean = this.IsControllerValueValid() &&
+               this.uiController != PlatformUtils.PLATFORM_PC_KB_MOUSE;
+            this.LSCConfirmationPrompt.LSCKeyboard_mc.visible = !usingController;
+            this.LSCConfirmationPrompt.LSCController_mc.visible = usingController;
+         }
+         if(this.LSCConfirmationPrompt.visible == show)return;
+         if(show)
+         {
+            this.LSCPositionConfirmationPrompt();
+            this.setChildIndex(this.LSCConfirmationPrompt,this.numChildren - 1);
+         }
+         this.LSCConfirmationPrompt.visible = show;
+         this.LSCNeedsStatsPost = true;
+      }
+
+      private function LSCPositionConfirmationPrompt() : void
+      {
+         if(this.LSCConfirmationPrompt == null || this.stage == null)return;
+         GlobalFunc.LockToSafeRect(this.LSCConfirmationPrompt,"BR",Math.max(this.SafeX,48),Math.max(this.SafeY,48),true);
       }
 
       private function LSCUpdateTip(snapshot:Object) : void
@@ -1187,6 +1235,7 @@ package
          this.BlackRect_mc.y = _loc1_.y;
          this.Gradient_mc.width = _loc1_.width;
          GlobalFunc.LockToSafeRect(this.Gradient_mc,"BC",SafeX,0,true);
+         this.LSCPositionConfirmationPrompt();
          this.onImageLoadAttemptComplete();
       }
       
@@ -1248,6 +1297,10 @@ package
       private var TRArtManifestReady:Boolean = false;
       private var TRArtWasFullActive:Boolean = false;
       private var TRArtRandomTheme:int = -1;
+      private static const TR_WALLPAPER_SLOT_FRAMES:int = 345;
+      private static const TR_WALLPAPER_COUNT:int = 3;
+      private var TRArtWallpaperStart:int = -1;
+      private var TRArtWallpaperOffset:int = 0;
       private var TRArtSizeBases:Array = [null,null];
       private function TRArtResize(index:int,parent:DisplayObjectContainer) : void
       {
@@ -1317,6 +1370,7 @@ package
          if(!useDefault && (!this.TRArtManifestReady || !this.TRArtWasFullActive))return;
          this.TRArtStates[index] = 1;this.TRArtUsingDefaults[index] = useDefault;
          var loader:Loader = new Loader();this.TRArtLoaders[index] = loader;
+         var cycle:Boolean = false;
          var failed:Function = function(event:Event):void
          {
             if(TRArtDisposed || TRArtLoaders[index] != loader)return;
@@ -1335,6 +1389,12 @@ package
             var stageHeight:Number = Number(loader.contentLoaderInfo.height);
             TRArtWidths[index] = stageWidth > 0 ? stageWidth : bounds.width;
             TRArtHeights[index] = stageHeight > 0 ? stageHeight : bounds.height;
+            if(cycle && content is MovieClip && MovieClip(content).totalFrames == TR_WALLPAPER_COUNT*TR_WALLPAPER_SLOT_FRAMES)
+            {
+               TRArtWallpaperOffset = int(Math.random()*TR_WALLPAPER_COUNT)*TR_WALLPAPER_SLOT_FRAMES;
+               MovieClip(content).gotoAndStop(TRArtWallpaperOffset+1);
+               TRArtWallpaperStart = getTimer();
+            }
             TRArtStates[index] = 2;
          });
          loader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR,failed);
@@ -1353,6 +1413,15 @@ package
          if(useDefault && preset == 104)filename = index < 2 ? "ryujin-industries-coin.swf" : "ryujin-industries-wallpaper.swf";
          if(useDefault && preset == 105)filename = index < 2 ? "trackers-alliance-coin.swf" : "trackers-alliance-wallpaper.swf";
          if(useDefault && preset == 106)filename = index < 2 ? "united-colonies-coin.swf" : "united-colonies-wallpaper.swf";
+         if(useDefault && index == 2 && preset >= 100 && preset <= 106 && this.LSCNativePickArtwork != null)
+         {
+            var wallpaper:Object = this.LSCNativePickArtwork("wallpaper"+preset,"");
+            if(wallpaper is String && String(wallpaper).indexOf("-wallpaper-cycle.swf") >= 0)
+            {
+               filename = String(wallpaper);
+               cycle = true;
+            }
+         }
          if(filename == ""){this.TRArtStates[index] = -1;return;}
          try{loader.load(new URLRequest("TransitReport/"+folder+"/"+filename));}
          catch(error:Error){failed(null);}
@@ -1361,6 +1430,7 @@ package
       {
          if(this.TRArtRequested[index] == mode)return;
          this.TRArtRequested[index] = mode;
+         if(index == 2)this.TRArtWallpaperStart = -1;
          this.TRArtSelected[index] = null;
          this.TRArtRestore(index);
          var host:Sprite = this.TRArtHosts[index] as Sprite;
@@ -1449,10 +1519,16 @@ package
          var active:Boolean = (mode == 4 || mode == 8 || mode == 100 || mode == 101 || mode == 102 || mode == 103 || mode == 104 || mode == 105 || mode == 106) && this.TRArtBackgroundVisible();
          var host:Sprite = this.TRArtHosts[2] as Sprite;
          if(host != null)host.visible = active;
-         if(!active)return false;
+         if(!active || (mode >= 100 && mode <= 106 && !this.TRArtWasFullActive))return false;
          this.TRArtLoad(2,mode != 4);
          if(this.TRArtStates[2] != 2)return false;
          var content:DisplayObject = this.TRArtContents[2] as DisplayObject;
+         if(this.TRArtWallpaperStart >= 0 && content is MovieClip)
+         {
+            var frame:int = 1+(int((getTimer()-this.TRArtWallpaperStart)*30/1000)+this.TRArtWallpaperOffset)%(TR_WALLPAPER_COUNT*TR_WALLPAPER_SLOT_FRAMES);
+            var movie:MovieClip = MovieClip(content);
+            if(movie.currentFrame != frame)movie.gotoAndStop(frame);
+         }
          if(host == null)
          {
             host = new Sprite();host.mouseEnabled = false;host.mouseChildren = false;
@@ -1479,7 +1555,9 @@ package
                this.TRArtRandomTheme = -1;
                if(int(this.LSCOptions.badge) == 3)this.TRArtChoose(0,-1);
                if(int(this.LSCOptions.spinner) == 3)this.TRArtChoose(1,-1);
-               if(int(this.LSCOptions.background) == 4)this.TRArtChoose(2,-1);
+               var backgroundMode:int = int(this.LSCOptions.background);
+               if(backgroundMode == 4 || (backgroundMode >= 100 && backgroundMode <= 107))
+                  this.TRArtChoose(2,-1);
             }
             this.TRArtWasFullActive = active;
          }

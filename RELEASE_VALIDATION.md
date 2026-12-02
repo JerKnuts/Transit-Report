@@ -1,3 +1,67 @@
+# 1.2.2 release validation
+
+Build, theme, settings, and installer checks verify the additional 25% gain and packaging of all eight tracks. In-game volume and playback verification are pending.
+
+# 1.2.1 Loading Music Gain Test
+
+Build and installer checks cover the 1.5× playback gain and five existing presets. In-game volume verification is pending.
+
+# 1.2.0 Faction Loading Music Test
+
+All seven imported WAVs match the supplied archive byte for byte. Build and installer checks cover the audio bank, faction mapping, and existing volume controls. In-game playback and theme matching are pending.
+
+# 1.1.19 Loading Music Volume Test
+
+Build and installer checks cover all five levels across the three settings methods and the original volume at 100%. In-game audio verification is pending.
+
+# 1.1.18 Active Input Prompt Test
+
+The installer checks cover the shared icon position, separately aligned caption, and keyboard and controller switching logic. In-game switching and visual verification are pending.
+
+# 1.1.17 Exit Confirmation Icons Test
+
+The installer and loading-movie checks cover the authored E and A icons, transparent caption, and bottom-right anchor. In-game verification is pending.
+
+# 1.1.16 Exit Confirmation Prompt Test
+
+The 1.1.15 in-game log confirms that Starfield held the completed load and accepted E, while the user reported that the prompt was missing. The 1.1.16 loading screen places a dedicated authored text field in the bottom-right safe area. In-game retest pending.
+
+# 1.1.15 Wallpaper and Confirmation Test
+
+The native and UI builds, seven three-image wallpaper timelines, and installer archive passed offline checks. Verify continuous music, the bottom-right prompt and unchanged hints, and the pause with both inputs in Starfield 1.16.244.0.
+
+# 1.1.13 Confirmation Test
+
+Builds on the United Colonies wallpaper test at the same version. Native and UI builds, installer settings, and archive validation passed. In-game timing, pause behavior, and both inputs still need verification on Starfield 1.16.244.0.
+
+# Version 1.1.13 validation record
+
+Choose United Colonies and set Loading background to Theme. Verify the checkpoint and reception views and the five-second rotation in a full load. In-game verification is pending.
+
+# Version 1.1.12 validation record
+
+Choose a faction with two wallpapers and set Loading background to Theme. On a full load longer than ten seconds, check that a new image is fully visible every five seconds with a 1.5-second transition. In-game verification is pending.
+
+# Version 1.1.11 validation record
+
+Choose Trackers Alliance and set Loading background to Theme. Check a full load longer than six seconds for the tracker portrait and headquarters display crossfades. In-game verification is pending.
+
+# Version 1.1.10 validation record
+
+Choose Ryujin Industries and set Loading background to Theme. Check a full load longer than six seconds for the reception alcove and dragon atrium crossfades. In-game verification is pending.
+
+# Version 1.1.9 validation record
+
+Choose House Va'ruun and set Loading background to Theme. Check a full load longer than six seconds for the candlelit plaza and rift overlook crossfades. In-game verification is pending.
+
+# Version 1.1.8 validation record
+
+Constellation and Freestar Collective each have two wallpapers. Set Loading background to Theme and choose each faction in turn. Check a full load longer than six seconds for the three-second transitions and repeat to check the random starting image. Check a one-wallpaper theme on a long load. In-game wallpaper verification is pending.
+
+# Version 1.1.7 validation record
+
+Rangers Wallpaper Test: set Theme to Freestar Collective and Loading background to Theme. Check two consecutive full loads for the headquarters and tavern views. In-game wallpaper rotation has yet to be tested.
+
 # Version 1.1.6 validation record
 
 Version 1.1.6 contains the fix tested in-game in the 1.1.5 Save Menu Stability Test. The fix restores save details, location tips and the initial-load fallback by registering the listeners after the main menu opens. The user reported that the build appeared to work. The OSF Settings test log confirms registration of all five listeners, capture of all five save fields from a manually selected save, a transition from minimal to full loading mode, and arrival in gameplay. The log does not establish coverage of Continue, cancel-and-reselect, or the other settings backends.

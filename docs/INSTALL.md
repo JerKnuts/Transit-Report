@@ -1,6 +1,8 @@
 # Installing Transit Report
 
-Version 1.1.6. Install the Transit Report 1.1.6 ZIP. The staging START HERE.txt identifies the current installer archive.
+Version 1.2.2. Install the Transit Report 1.2.2 ZIP. The staging START HERE.txt identifies the current installer archive.
+
+**Loading music volume** is available in OSF Settings, Gameplay Options, and the installer. Choose 50%, 75%, 100%, 125%, or 150%. The 100% default is 25% louder than in 1.2.1. Each preset scales from that new baseline.
 
 ## Install or update
 
@@ -14,7 +16,7 @@ Version 1.1.6. Install the Transit Report 1.1.6 ZIP. The staging START HERE.txt 
 
 - **OSF Settings:** open OSF Settings, then Transit Report. Its groups have untitled dividers.
 - **Gameplay Options:** open Settings > Gameplay Options > TRANSIT REPORT, from the main menu or pause menu. This method needs no OSF integration. It installs three settings-panel replacements: mainmenu_settingspanel.swf, settingspanel.swf and settingspanel_lrg.swf. Other settings-panel replacements may conflict.
-- **Neither - configure in installer:** choose all 15 controls during installation. No in-game settings entry. Reinstall with Replace to change the choices; older menu preferences are ignored by this method.
+- **Neither - configure in installer:** choose your Transit Report settings during installation. No in-game settings entry. Reinstall with Replace to change the choices; older menu preferences are ignored by this method.
 
 The package does not include mainmenu.swf, pausemenu.swf or pausemenu_lrg.swf. OSF Settings and installer-only do not install settings-panel replacements. All methods include loadingmenu.swf and fadermenu.swf.
 
@@ -26,7 +28,7 @@ Normal (100%) uses the enlarged baseline, equal to the earlier 150% size. Sizes 
 
 Enabled lifetime stats are automatically randomized from the available pool of 67 counters. Change pages with A/D or controller D-pad left/right. Hide zero-value stats filters zeros before pages are selected. Short transitions show the indicator only. Initial save loading shows the saved date, time, playtime and location when available and **Initial save stats** is On. Lifetime stats appear after gameplay data is collected automatically.
 
-With **Loading music** On, the included ambient loop *Far Horizon* plays during full loading screens. Playback stops when the loading screen closes. Both switches are on the FOMOD **Display and pages** step for installer-only configuration.
+With **Loading music** On, full loading screens play the selected faction’s loop. **Random Each Load** uses the same faction for music and themed artwork. **Individual selections** plays *Far Horizon*. Playback stops when the loading screen closes. Both switches are on the FOMOD **Display and pages** step for installer-only configuration.
 
 Choose a faction and set the desired badge, indicator and/or background to **Theme** to use it. Other choices, including Hidden, Original and Custom, remain independent. Random Each Load uses one matching faction for all Theme slots on that loading screen.
 
@@ -51,3 +53,7 @@ Still images: 64 MB per file, up to 16 megapixels; output is reduced to at most 
 - Disable/remove Transit Report to uninstall. No ESM/ESP is installed. Personal images and settings in Documents remain; generated cache files can be removed separately.
 
 Artwork choice order ends with **Theme, Hidden, Custom** for badge, indicator and background. Hidden background uses plain black while preserving enabled information.
+
+Find **Exit confirmation** in Transit Report’s **Full loading screen** settings, or on the installer’s **Display and pages** step when using **Neither**. It defaults to Off. When enabled, press A on an XInput controller or E on the keyboard when the prompt appears in the bottom right.
+
+Set **Loading background** to **Theme** for three wallpapers per faction. Each holds for ten seconds before a 1.5-second crossfade.

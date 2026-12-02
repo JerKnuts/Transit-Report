@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,re
+import json,re,xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]
 catalog={d['key']:d for d in json.loads((root/'src/settings-catalog.json').read_text(encoding='utf-8'))}
 schema=json.loads((root/'src/osf/loading-screen-configurator.json').read_text(encoding='utf-8'))
@@ -25,5 +25,5 @@ for key,value,option,label in [('badge',6,'jump-gate','Jump Gate'),('spinner',9,
     assert f'if(value=="{option}")next["{key}"]={value};' in native
     allowed=re.search(r'\{"'+key+r'",\d+,\{([^}]*)\}',definitions).group(1)
     assert value in [int(v) for v in allowed.split(',')]
-assert (root/'VERSION').read_text().strip()=='1.0'
+assert ET.parse(root/'installer/fomod/info.xml').getroot().findtext('Version') == (root/'VERSION').read_text().strip()
 print('Passed: Custom values/defaults match OSF, Gameplay/native and FOMOD catalog; clean production menu paths.')

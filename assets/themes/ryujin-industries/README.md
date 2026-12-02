@@ -1,5 +1,7 @@
 # Ryujin Industries artwork
 
-Approved faction coin and wallpaper sources are retained as coin.png and wallpaper.png. The packaged coin SWF is used for both character badge and loading indicator. It uses a filtered 192px runtime texture, a three-second tilt and a six-second glint sweep with half the previous peak opacity and shorter travel. The wallpaper SWF is static; it has no added rings or orbiting balls.
+The two recent faction views are joined by the previously shipped wallpaper. The runtime starts on a random view. Each wallpaper holds for ten seconds before a 1.5-second crossfade.
 
-Change artwork only through its tracked generator and approved source files. Runtime appearance and compatibility are assessed separately from successful compilation. Earlier animation notes are historical.
+The packaged coin SWF is used for both the character badge and the loading indicator. It uses a filtered 192px texture, a three-second tilt, and a six-second glint sweep.
+
+The source wallpapers are wallpaper.png, wallpaper-2.png, and wallpaper-3.png.

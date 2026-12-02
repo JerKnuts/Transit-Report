@@ -264,6 +264,44 @@
     "group": "Full loading screen"
   },
   {
+    "key": "music_volume",
+    "label": "Loading music volume",
+    "hint": "Adjust the volume of loading music. 100% is the default.",
+    "values": [
+      50,
+      75,
+      100,
+      125,
+      150
+    ],
+    "labels": [
+      "50%",
+      "75%",
+      "100%",
+      "125%",
+      "150%"
+    ],
+    "default": 100,
+    "kind": "enum",
+    "group": "Full loading screen"
+  },
+  {
+    "key": "confirm_after_loading",
+    "label": "Exit confirmation",
+    "hint": "Keep the full loading screen open until you press A on controller or E on keyboard.",
+    "values": [
+      0,
+      1
+    ],
+    "labels": [
+      "Off",
+      "On"
+    ],
+    "default": 0,
+    "kind": "bool",
+    "group": "Full loading screen"
+  },
+  {
     "key": "clock",
     "label": "Local PC time",
     "hint": "Your computer clock in its local time zone. Updates during loading.",

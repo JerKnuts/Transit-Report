@@ -15,6 +15,14 @@ int main(){
  }
  stored["badge"]=stored["spinner"]=stored["background"]=10;
  stored["theme"]=8;for(const char* key:{"badge","spinner","background"})assert(TransitTheme::ForDisplay(stored).at(key)==107);
+ // A resolved random faction must drive every themed slot and leave custom choices independent.
+ for(int faction=1;faction<=7;++faction){
+  const auto resolved=TransitTheme::ForDisplay(stored,faction);
+  for(const char* key:{"badge","spinner","background"})assert(resolved.at(key)==99+faction);
+  assert(resolved.at("theme")==8);
+  auto individual=stored;individual["spinner"]=2;
+  assert(TransitTheme::ForDisplay(individual,faction).at("spinner")==2);
+ }
  stored["theme"]=900;for(const char* key:{"badge","spinner","background"})assert(TransitTheme::ForDisplay(stored).at(key)==1);
  stored.erase("theme");assert(TransitTheme::ForDisplay(stored).at("badge")==1);
  std::cout<<"Passed: explicit Theme per slot; Original, Hidden and other choices preserved for all factions; fallback and saved values correct.\n";

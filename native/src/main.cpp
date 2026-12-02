@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <cstdint>
 #include <limits>
@@ -51,18 +52,77 @@ namespace
     TransitReport::LoadingAudio g_loadingAudio;
     bool g_loadingAudioAvailable=false;
 
-    class LoadingAudioMenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+    // Scoped to one full LoadingMenu. A queued replacement hide bypasses the hold.
+    enum class Confirmation { idle, waitingForRelease, readyForPress, waitingForKeyUp, closing };
+    struct LoadingConfirmation
+    {
+        RE::IMenu* menu{nullptr};
+        bool fullPanel{false};
+        Confirmation state{Confirmation::idle};
+        Clock::time_point lastMoviePoll{};
+        Clock::time_point musicEligibleSince{};
+        bool musicStarted{false};
+        bool promptReported{false};
+        int faction{-1};
+    };
+    std::mutex g_confirmationMutex;
+    LoadingConfirmation g_confirmation;
+
+    bool WaitForLoadingInput()
+    {
+        std::scoped_lock lock(g_settingsMutex);
+        return g_displaySettings.at("confirm_after_loading") != 0;
+    }
+
+    using LoadingMessageHandler = RE::UI_MESSAGE_RESULT (*)(RE::IMenu*, RE::UIMessageData&);
+    REL::Relocation<LoadingMessageHandler> g_originalLoadingMessage;
+
+    RE::UI_MESSAGE_RESULT ProcessLoadingMessage(RE::IMenu* menu, RE::UIMessageData& message)
+    {
+        if (message.type == RE::UI_MESSAGE_TYPE::kShow)
+        {
+            std::scoped_lock lock(g_confirmationMutex);
+            g_confirmation = {menu};
+        }
+        else if (message.type == RE::UI_MESSAGE_TYPE::kHide)
+        {
+            const bool enabled = WaitForLoadingInput();
+            std::scoped_lock lock(g_confirmationMutex);
+            auto& confirmation = g_confirmation;
+            if (enabled && confirmation.menu == menu && confirmation.fullPanel &&
+                confirmation.state != Confirmation::closing && RE::UIMessageQueue::GetSingleton())
+            {
+                if (confirmation.state == Confirmation::idle)
+                {
+                    confirmation.state = Confirmation::waitingForRelease;
+                    confirmation.lastMoviePoll = Clock::now();
+                    REX::INFO("TR exit confirmation: holding the completed loading screen for E/A.");
+                }
+                // In this runtime the hide dispatcher skips menu removal on kIgnore.
+                return RE::UI_MESSAGE_RESULT::kIgnore;
+            }
+        }
+        return g_originalLoadingMessage(menu, message);
+    }
+
+    class LoadingMenuCloseSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
     {
         RE::BSEventNotifyControl ProcessEvent(
             const RE::MenuOpenCloseEvent& event,
             RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
         {
             if (!event.opening && event.menuName == "LoadingMenu")
-                g_loadingAudio.SetPlaying(false);
+            {
+                {
+                    std::scoped_lock lock(g_confirmationMutex);
+                    g_confirmation = {};
+                    g_loadingAudio.SetPlaying(false);
+                }
+            }
             return RE::BSEventNotifyControl::kContinue;
         }
     };
-    LoadingAudioMenuSink g_loadingAudioMenuSink;
+    LoadingMenuCloseSink g_loadingMenuCloseSink;
 
     struct Snapshot
     {
@@ -369,11 +429,86 @@ namespace
 
 
 
+    void PollLoadingConfirmationInput()
+    {
+        bool close = false;
+        {
+            std::scoped_lock lock(g_settingsMutex, g_confirmationMutex);
+            auto& confirmation = g_confirmation;
+            if (confirmation.state == Confirmation::idle || confirmation.state == Confirmation::closing)return;
+
+            const bool enabled = g_displaySettings.at("confirm_after_loading") != 0;
+            DWORD foregroundProcess = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
+            if (enabled && foregroundProcess != GetCurrentProcessId())
+            {
+                confirmation.state = Confirmation::waitingForRelease;
+                confirmation.lastMoviePoll = Clock::now();
+                return;
+            }
+
+            const bool pressed = (GetAsyncKeyState('E') & 0x8000) != 0 || ReadControllerDirections().accept;
+            switch (confirmation.state)
+            {
+            case Confirmation::waitingForRelease:
+                if (!pressed)confirmation.state = Confirmation::readyForPress;
+                break;
+            case Confirmation::readyForPress:
+                if (pressed)confirmation.state = Confirmation::waitingForKeyUp;
+                break;
+            case Confirmation::waitingForKeyUp:
+                close = !pressed;
+                break;
+            default:
+                break;
+            }
+
+            // Fail open if the movie stopped rendering and can no longer present the prompt.
+            if (close)
+                REX::INFO("TR exit confirmation: input accepted.");
+            else if (!enabled || !confirmation.fullPanel ||
+                     Clock::now() - confirmation.lastMoviePoll > std::chrono::seconds(5))
+            {
+                close = true;
+                REX::INFO("TR exit confirmation: allowing close after the setting or loading panel became inactive.");
+            }
+            if (close)confirmation.state = Confirmation::closing;
+        }
+        if (close)
+        {
+            if (auto* queue = RE::UIMessageQueue::GetSingleton())
+                queue->AddMessage(RE::BSFixedString("LoadingMenu"), RE::UI_MESSAGE_TYPE::kHide);
+        }
+    }
+
     TransitRandom::Picker g_artworkPicker;
+    constexpr std::array kFactionNames{
+        "constellation", "crimson-fleet", "freestar-collective", "house-varuun",
+        "ryujin-industries", "trackers-alliance", "united-colonies"};
+    std::array<std::string, kFactionNames.size()> g_factionWallpaperCycles;
+
+    void PrepareFactionWallpaperCycles(const std::filesystem::path& data)
+    {
+        const auto folder=data/"Interface"/"TransitReport"/"Defaults";
+        for(std::size_t i=0;i<kFactionNames.size();++i)
+        {
+            const auto cycle=std::string(kFactionNames[i])+"-wallpaper-cycle.swf";
+            std::error_code error;
+            if(std::filesystem::is_regular_file(folder/cycle,error))
+                g_factionWallpaperCycles[i]=cycle;
+        }
+    }
+
     class PickArtwork final:public RE::Scaleform::GFx::FunctionHandler {
       void Call(const Params& args) override {
         if(!args.ret||!args.movie||!args.movie->asMovieRoot||!args.args||args.argCount!=2||!args.args[0].IsString()||!args.args[1].IsString())return;
         const std::string key=args.args[0].GetString(),text=args.args[1].GetString();
+        if(key.size()==12&&key.starts_with("wallpaper10")&&key.back()>='0'&&key.back()<='6')
+        {
+            const auto index=static_cast<std::size_t>(key.back()-'0');
+            args.movie->asMovieRoot->CreateString(args.ret,g_factionWallpaperCycles[index].c_str());
+            return;
+        }
         if((key!="theme"&&key!="artwork0"&&key!="artwork1"&&key!="artwork2")||text.size()>16384)return;
         std::vector<std::string> pool;std::size_t start=0;
         while(start<text.size()&&pool.size()<64){const auto end=text.find('|',start);auto value=text.substr(start,end==std::string::npos?end:end-start);if(!value.empty())pool.push_back(value);if(end==std::string::npos)break;start=end+1;}
@@ -522,21 +657,24 @@ namespace
         SaveDetails m_saveDetails;
         std::string m_loadingCharacter;
         int m_lastClientLoadMode=-2;
-        Clock::time_point m_audioEligibleSince{};
+        RE::IMenu* m_fullMenu;
     public:
-        explicit ReadSnapshot(bool full, SaveDetails details):m_loadingMenu(full),m_saveDetails(std::move(details)){}
+        explicit ReadSnapshot(RE::IMenu* fullMenu, SaveDetails details):
+            m_loadingMenu(fullMenu != nullptr), m_saveDetails(std::move(details)), m_fullMenu(fullMenu) {}
         void Call(const Params& args) override
         {
             if(!args.ret||!args.movie||!args.movie->asMovieRoot)return;
             Snapshot copy;
             UIStats stats;
+            std::optional<bool> panelActive;
             {
                 std::scoped_lock lock(g_mutex);
                 if(args.argCount>0&&args.args&&args.args[0].IsObject())
                 {
                     using Value=RE::Scaleform::GFx::Value;
                     Value active;
-                    if(m_loadingMenu&&args.args[0].GetMember("panelActive",&active)&&active.IsBoolean())g_fullPanelActive=active.GetBoolean();
+                    if(m_loadingMenu&&args.args[0].GetMember("panelActive",&active)&&active.IsBoolean())
+                        panelActive=g_fullPanelActive=active.GetBoolean();
                     Value character,level,xp,nextXP;
                     const auto number=[](const Value& value)->double
                     {
@@ -587,21 +725,65 @@ namespace
                     }
                 }
             }
-            if(m_loadingMenu&&g_loadingAudioAvailable)
+            const bool loadingMenuOpen = ui && ui->IsMenuOpen("LoadingMenu");
+            args.ret->SetMember("hideShortPanel", Value(fullActive && loadingMenuOpen));
+            args.ret->SetMember("loadingMenuOpen", Value(loadingMenuOpen));
+            bool awaitingConfirmation = false;
+            int resolvedFaction = -1;
+            if (m_fullMenu)
             {
-                bool musicEnabled;
+                std::scoped_lock lock(g_settingsMutex, g_confirmationMutex);
+                auto& loading = g_confirmation;
+                if (loading.menu == m_fullMenu)
                 {
-                    std::scoped_lock lock(g_settingsMutex);
-                    musicEnabled=g_displaySettings.at("loading_music")!=0;
+                    if (panelActive)loading.fullPanel = *panelActive;
+                    if (loading.fullPanel && loading.faction < 0)
+                    {
+                        loading.faction = g_displaySettings.at("theme");
+                        if (loading.faction == 8)
+                        {
+                            const auto choice = g_artworkPicker.Pick("loading-theme", {"1","2","3","4","5","6","7"});
+                            loading.faction = choice.front() - '0';
+                        }
+                    }
+                    resolvedFaction = loading.faction;
+                    awaitingConfirmation = loading.state != Confirmation::idle &&
+                                           loading.state != Confirmation::closing;
+                    const auto now = Clock::now();
+                    loading.lastMoviePoll = now;
+                    if (awaitingConfirmation && !loading.promptReported && args.argCount && args.args && args.args[0].IsObject())
+                    {
+                        Value visible;
+                        if (args.args[0].GetMember("confirmationPromptVisible", &visible) &&
+                            visible.IsBoolean() && visible.GetBoolean())
+                        {
+                            loading.promptReported = true;
+                            REX::INFO("TR exit confirmation: loading menu displayed the prompt.");
+                        }
+                    }
+
+                    if (g_loadingAudioAvailable && loadingMenuOpen)
+                    {
+                        const bool musicEnabled = g_displaySettings.at("loading_music") != 0;
+                        if (musicEnabled && loading.fullPanel)
+                        {
+                            if (loading.musicEligibleSince == Clock::time_point{})loading.musicEligibleSince = now;
+                            if (now - loading.musicEligibleSince >= std::chrono::milliseconds(350))
+                                loading.musicStarted = true;
+                        }
+                        else
+                        {
+                            loading.musicEligibleSince = {};
+                        }
+                        if (!musicEnabled)loading.musicStarted = false;
+                        // Keep the loop running through completion and the confirmation hold.
+                        // The close event ends it, even if the movie stops polling first.
+                        g_loadingAudio.SetPlaying(loading.musicStarted, g_displaySettings.at("music_volume"),
+                                                  static_cast<std::size_t>(resolvedFaction));
+                    }
                 }
-                const bool eligible=musicEnabled&&fullActive&&ui&&ui->IsMenuOpen("LoadingMenu");
-                const auto now=Clock::now();
-                if(!eligible)m_audioEligibleSince={};
-                else if(m_audioEligibleSince==Clock::time_point{})m_audioEligibleSince=now;
-                g_loadingAudio.SetPlaying(eligible&&now-m_audioEligibleSince>=std::chrono::milliseconds(350));
             }
-            args.ret->SetMember("hideShortPanel",Value(fullActive&&ui&&ui->IsMenuOpen("LoadingMenu")));
-            args.ret->SetMember("loadingMenuOpen",Value(ui&&ui->IsMenuOpen("LoadingMenu")));
+            args.ret->SetMember("awaitingConfirmation", Value(awaitingConfirmation));
             args.ret->SetMember("level",Value(uiValid?stats.level:0));
             args.ret->SetMember("xp",Value(uiValid?stats.xp:0));
             args.ret->SetMember("nextXP",Value(uiValid?stats.nextXP:0));
@@ -634,7 +816,7 @@ namespace
             root->CreateObject(&display);
             {
                 std::scoped_lock lock(g_settingsMutex);
-                const auto themed=TransitTheme::ForDisplay(g_displaySettings);
+                const auto themed=TransitTheme::ForDisplay(g_displaySettings, resolvedFaction);
                 for(const auto& [key,value]:themed)display.SetMember(key.c_str(),Value(value));
                 args.ret->SetMember("settingsReady",Value(g_settingsReady));
             }
@@ -655,7 +837,7 @@ namespace
             setString("location",copy.location);
             setString("status",copy.status);
             setString("counterStatus",!copy.ready ? "WAITING FOR GAMEPLAY" : copy.extra.contains("counter_12") ? "CAPTURED" : "WAITING / NO CAPTURE");
-            setString("version","1.1.6");
+            setString("version","1.2.2");
         }
     };
 
@@ -688,7 +870,7 @@ namespace
             details=std::move(g_pendingSaveDetails);g_pendingSaveDetails={};
             REX::INFO("TR loading save details cached: {}",!details.character.empty());
         }
-        auto* handler=new ReadSnapshot(full,std::move(details));
+        auto* handler=new ReadSnapshot(full ? menu : nullptr,std::move(details));
         RE::Scaleform::GFx::Value function;
         menu->uiMovie->asMovieRoot->CreateFunction(&function,handler);
         handler->Release();
@@ -731,9 +913,9 @@ namespace
         if(message->type!=SFSE::MessagingInterface::kPostPostLoad||g_started)return;
         g_started=true;
 #ifdef LSC_DIAGNOSTIC_NO_GAMEPLAY_READS
-        REX::WARN("Transit Report 1.1.6 DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.");
+        REX::WARN("Transit Report 1.2.2 DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.");
 #else
-        REX::INFO("Transit Report 1.1.6: normal lifetime capture; confirmation removed; settings backend selected by installer.");
+        REX::INFO("Transit Report 1.2.2: normal lifetime capture; optional loading confirmation; settings backend selected by installer.");
 #endif
         InitializeSettingsBackend();
 #ifdef LSC_DIAGNOSTIC_NO_SAVE_SELECTION
@@ -745,18 +927,23 @@ namespace
 #ifndef LSC_DIAGNOSTIC_NO_SAVE_SELECTION
             ui->RegisterSink(&g_mainMenuSaveListenerSink);
 #endif
-            const auto track=TRGameDirectory()/L"Data"/L"Interface"/L"TransitReport"/L"Audio"/L"Far Horizon.wav";
-            std::error_code error;
-            if(std::filesystem::is_regular_file(track,error))
-            {
-                g_loadingAudioAvailable=g_loadingAudio.Prepare(track);
-                if(g_loadingAudioAvailable)ui->RegisterSink(&g_loadingAudioMenuSink);
-                REX::INFO("TR loading music ready: {}",g_loadingAudioAvailable);
-            }
+            ui->RegisterSink(&g_loadingMenuCloseSink);
+            REL::Relocation<std::uintptr_t> loadingMenuVtable{RE::VTABLE::LoadingMenu[0]};
+            g_originalLoadingMessage = loadingMenuVtable.write_vfunc(0x08, ProcessLoadingMessage);
+            const auto audio = TRGameDirectory()/L"Data"/L"Interface"/L"TransitReport"/L"Audio";
+            TransitReport::LoadingAudio::Paths tracks;
+            static_assert(TransitReport::LoadingAudio::kTrackCount == kFactionNames.size() + 1);
+            tracks[0] = audio/L"Far Horizon.wav";
+            for (std::size_t index = 0; index < kFactionNames.size(); ++index)
+                tracks[index + 1] = audio/L"Factions"/(std::string(kFactionNames[index]) + ".wav");
+            const auto ready = g_loadingAudio.Prepare(tracks);
+            g_loadingAudioAvailable = ready != 0;
+            REX::INFO("TR loading music: {}/{} tracks ready.", ready, tracks.size());
         }
 
         if(auto* source=RE::TESLoadGameEvent::GetEventSource())source->RegisterSink(&g_loadSink);
         SFSE::GetTaskInterface()->AddPermanentTask(CaptureGameplaySnapshot);
+        SFSE::GetTaskInterface()->AddPermanentTask(PollLoadingConfirmationInput);
         REX::INFO("TR snapshot sampler: 500 ms idle; incremental lifetime scan, max four entries / 250 us target per task. No save or inventory writes.");
     }
 }
@@ -767,7 +954,9 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* sfse)
     SFSE::Init(sfse,{.logName="LSCNativeBridge"});
     const auto preferences=TRPreferencePath();
     const auto artwork=preferences.empty()?std::filesystem::path{}:preferences.parent_path()/L"Artwork";
-    for(const auto& result:TransitArtwork::prepare(TRGameDirectory()/L"Data",artwork))
+    const auto data=TRGameDirectory()/L"Data";
+    PrepareFactionWallpaperCycles(data);
+    for(const auto& result:TransitArtwork::prepare(data,artwork))
         REX::INFO("Transit Report artwork {}: {}",result.kind,result.status);
     auto* menu=SFSE::GetMenuInterface();
     auto* tasks=SFSE::GetTaskInterface();

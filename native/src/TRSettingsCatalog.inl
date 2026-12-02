@@ -13,7 +13,9 @@ const std::vector<TRSettingDefinition> g_trDefinitions={
 {"tips",1,{0,1}},
 {"save_stats",1,{0,1}},
 {"loading_music",1,{0,1}},
+{"music_volume",100,{50,75,100,125,150}},
 {"page_count",2,{1,2,3,4,5}},
 {"diagnostics",0,{0,1}},
+{"confirm_after_loading",0,{0,1}},
 {"clock",1,{0,1,2}},
 };

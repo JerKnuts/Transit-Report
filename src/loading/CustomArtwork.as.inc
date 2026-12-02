@@ -17,6 +17,10 @@
       private var TRArtManifestReady:Boolean = false;
       private var TRArtWasFullActive:Boolean = false;
       private var TRArtRandomTheme:int = -1;
+      private static const TR_WALLPAPER_SLOT_FRAMES:int = 345;
+      private static const TR_WALLPAPER_COUNT:int = 3;
+      private var TRArtWallpaperStart:int = -1;
+      private var TRArtWallpaperOffset:int = 0;
       private var TRArtSizeBases:Array = [null,null];
       private function TRArtResize(index:int,parent:DisplayObjectContainer) : void
       {
@@ -86,6 +90,7 @@
          if(!useDefault && (!this.TRArtManifestReady || !this.TRArtWasFullActive))return;
          this.TRArtStates[index] = 1;this.TRArtUsingDefaults[index] = useDefault;
          var loader:Loader = new Loader();this.TRArtLoaders[index] = loader;
+         var cycle:Boolean = false;
          var failed:Function = function(event:Event):void
          {
             if(TRArtDisposed || TRArtLoaders[index] != loader)return;
@@ -104,6 +109,12 @@
             var stageHeight:Number = Number(loader.contentLoaderInfo.height);
             TRArtWidths[index] = stageWidth > 0 ? stageWidth : bounds.width;
             TRArtHeights[index] = stageHeight > 0 ? stageHeight : bounds.height;
+            if(cycle && content is MovieClip && MovieClip(content).totalFrames == TR_WALLPAPER_COUNT*TR_WALLPAPER_SLOT_FRAMES)
+            {
+               TRArtWallpaperOffset = int(Math.random()*TR_WALLPAPER_COUNT)*TR_WALLPAPER_SLOT_FRAMES;
+               MovieClip(content).gotoAndStop(TRArtWallpaperOffset+1);
+               TRArtWallpaperStart = getTimer();
+            }
             TRArtStates[index] = 2;
          });
          loader.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR,failed);
@@ -122,6 +133,15 @@
          if(useDefault && preset == 104)filename = index < 2 ? "ryujin-industries-coin.swf" : "ryujin-industries-wallpaper.swf";
          if(useDefault && preset == 105)filename = index < 2 ? "trackers-alliance-coin.swf" : "trackers-alliance-wallpaper.swf";
          if(useDefault && preset == 106)filename = index < 2 ? "united-colonies-coin.swf" : "united-colonies-wallpaper.swf";
+         if(useDefault && index == 2 && preset >= 100 && preset <= 106 && this.LSCNativePickArtwork != null)
+         {
+            var wallpaper:Object = this.LSCNativePickArtwork("wallpaper"+preset,"");
+            if(wallpaper is String && String(wallpaper).indexOf("-wallpaper-cycle.swf") >= 0)
+            {
+               filename = String(wallpaper);
+               cycle = true;
+            }
+         }
          if(filename == ""){this.TRArtStates[index] = -1;return;}
          try{loader.load(new URLRequest("TransitReport/"+folder+"/"+filename));}
          catch(error:Error){failed(null);}
@@ -130,6 +150,7 @@
       {
          if(this.TRArtRequested[index] == mode)return;
          this.TRArtRequested[index] = mode;
+         if(index == 2)this.TRArtWallpaperStart = -1;
          this.TRArtSelected[index] = null;
          this.TRArtRestore(index);
          var host:Sprite = this.TRArtHosts[index] as Sprite;
@@ -218,10 +239,16 @@
          var active:Boolean = (mode == 4 || mode == 8 || mode == 100 || mode == 101 || mode == 102 || mode == 103 || mode == 104 || mode == 105 || mode == 106) && this.TRArtBackgroundVisible();
          var host:Sprite = this.TRArtHosts[2] as Sprite;
          if(host != null)host.visible = active;
-         if(!active)return false;
+         if(!active || (mode >= 100 && mode <= 106 && !this.TRArtWasFullActive))return false;
          this.TRArtLoad(2,mode != 4);
          if(this.TRArtStates[2] != 2)return false;
          var content:DisplayObject = this.TRArtContents[2] as DisplayObject;
+         if(this.TRArtWallpaperStart >= 0 && content is MovieClip)
+         {
+            var frame:int = 1+(int((getTimer()-this.TRArtWallpaperStart)*30/1000)+this.TRArtWallpaperOffset)%(TR_WALLPAPER_COUNT*TR_WALLPAPER_SLOT_FRAMES);
+            var movie:MovieClip = MovieClip(content);
+            if(movie.currentFrame != frame)movie.gotoAndStop(frame);
+         }
          if(host == null)
          {
             host = new Sprite();host.mouseEnabled = false;host.mouseChildren = false;
@@ -248,7 +275,9 @@
                this.TRArtRandomTheme = -1;
                if(int(this.LSCOptions.badge) == 3)this.TRArtChoose(0,-1);
                if(int(this.LSCOptions.spinner) == 3)this.TRArtChoose(1,-1);
-               if(int(this.LSCOptions.background) == 4)this.TRArtChoose(2,-1);
+               var backgroundMode:int = int(this.LSCOptions.background);
+               if(backgroundMode == 4 || (backgroundMode >= 100 && backgroundMode <= 107))
+                  this.TRArtChoose(2,-1);
             }
             this.TRArtWasFullActive = active;
          }

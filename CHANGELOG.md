@@ -1,5 +1,73 @@
 # Changelog
 
+## 1.2.2
+
+- Raised loading music gain by another 25% across all presets. The default remains 100%.
+
+## 1.2.1 Loading Music Gain Test
+
+- Increased loading music gain by 50% at every preset. The default remains 100%.
+
+## 1.2.0 Faction Loading Music Test
+
+- Added the seven supplied faction audio loops. **Random Each Load** uses the same faction for music and themed artwork. Individual selections retain *Far Horizon*.
+
+## 1.1.19 Loading Music Volume Test
+
+- Added a **Loading music volume** setting with five levels. The 100% default matches the previous loading music level.
+
+## 1.1.18 Active Input Prompt Test
+
+- Show one icon immediately before Continue. The icon follows the game’s active keyboard or controller input.
+
+## 1.1.17 Exit Confirmation Icons Test
+
+- Added an E keycap and Xbox A button to the continue prompt. The caption has a transparent background.
+
+## 1.1.16 Exit Confirmation Prompt Test
+
+- Renamed the toggle to **Exit confirmation**. Added a dedicated text field to the loading screen for the bottom-right prompt.
+
+## 1.1.15 Wallpaper and Confirmation Test
+
+- Moved the A/E prompt to the bottom right so the loading hint stays in place.
+- Kept loading music playing until the loading screen closes.
+- Expanded all seven faction wallpaper sets to three views. Each image holds for ten seconds before a 1.5-second crossfade.
+
+## 1.1.13 Confirmation Test
+
+- Added **Wait for input after loading**, off by default. Full loading screens can wait for A on an XInput controller or E on the keyboard. Short transitions continue automatically.
+
+
+## 1.1.13 - United Colonies wallpapers
+
+- Added the night checkpoint and indoor reception views to the United Colonies theme.
+
+## 1.1.12 - Longer wallpaper crossfades
+
+- Changed paired wallpaper timing to a new image every five seconds with a 1.5-second crossfade.
+
+## 1.1.11 - Trackers Alliance wallpapers
+
+- Added the armored tracker portrait and headquarters display to the Trackers Alliance theme, with a random starting view and three-second crossfades.
+
+## 1.1.10 - Ryujin Industries wallpapers
+
+- Added the red reception alcove and dragon atrium to the Ryujin Industries theme, with a random starting view and three-second crossfades.
+
+## 1.1.9 - House Va'ruun wallpapers
+
+- Added the candlelit plaza and rift overlook to the House Va'ruun theme, with a random starting view and three-second crossfades.
+
+## 1.1.8 - Constellation wallpapers and crossfades
+
+- Added two Constellation wallpapers based on the supplied Lodge screenshots.
+- Themes with two wallpapers start on a random image and crossfade every three seconds during full loads.
+
+## 1.1.7 - Rangers wallpaper rotation
+
+- Replaced the Freestar Collective background with the two supplied views of The Rock. Themes with a second wallpaper alternate between their two images on full loads.
+
 ## 1.1.6 - save menu stability fix
 
 - Moved save-selection listener registration to the main-menu open event to address intermittent crashes while preserving initial save details, location tips, and the initial-load fallback.
