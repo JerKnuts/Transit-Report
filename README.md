@@ -16,7 +16,7 @@ Version 1.1.2 save details test: the initial loading screen can display Saved da
 
 Loading screen customization for Starfield: randomized lifetime stats, faction themes, animated badges and indicators, custom artwork and a local clock.
 
-Current build is **1.2.2**.
+Current build is **1.2.3**.
 
 **Loading music volume** is available in OSF Settings, Gameplay Options, and the installer. Choose 50%, 75%, 100%, 125%, or 150%. The 100% default is 25% louder than in 1.2.1. Each preset scales from that new baseline.
 

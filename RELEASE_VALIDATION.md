@@ -1,3 +1,7 @@
+# 1.2.3 validation
+
+Offline checks cover preserving lifetime pages across load completion, paging through the retained stats, and resetting the cached pages on a new load. In-game verification is pending.
+
 # 1.2.2 release validation
 
 Build, theme, settings, and installer checks verify the additional 25% gain and packaging of all eight tracks. In-game volume and playback verification are pending.

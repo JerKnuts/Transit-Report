@@ -371,7 +371,7 @@ package
                snapshot = this.LSCNativeGetSnapshot();
             }
             this.LSCReadOptions(snapshot);
-            this.LSCEnsureInitialSavePanel(snapshot);
+            this.LSCEnsureFullPanel(snapshot);
             this.LSCUpdateTip(snapshot);
             this.LSCUpdateConfirmationPrompt(snapshot != null && Boolean(snapshot.awaitingConfirmation));
             this.LSCDrawExtras(snapshot);
@@ -411,13 +411,13 @@ package
          }
       }
 
-      private function LSCEnsureInitialSavePanel(snapshot:Object) : void
+      private function LSCEnsureFullPanel(snapshot:Object) : void
       {
-         if(snapshot == null || !snapshot.initialSaveLoad || !snapshot.loadingMenuOpen)return;
-         this.LSCInitialSaveLoad = true;
+         if(snapshot == null || !snapshot.loadingMenuOpen || (!snapshot.initialSaveLoad && !snapshot.awaitingConfirmation))return;
+         if(snapshot.initialSaveLoad)this.LSCInitialSaveLoad = true;
          if(!this.InMinimalMode && !this.LSCShortMode && this.LeftText_mc.visible)return;
 
-         // An initial save can arrive without a full-screen data event.
+         // A save load can start in minimal mode or report it again during confirmation.
          this.InMinimalMode = false;
          this.LSCShortMode = false;
          this.LeftText_mc.visible = true;
@@ -517,6 +517,16 @@ package
       private function LSCReadOptions(snapshot:Object) : void
       {
          this.TRArtReadSnapshot(snapshot);
+         if(snapshot != null && snapshot.hasOwnProperty("loadingSession"))
+         {
+            var session:Number = Number(snapshot.loadingSession);
+            if(session != this.LSCLifetimeSession)
+            {
+               this.LSCLifetimeSession = session;
+               this.LSCLifetimePages = [];
+               this.LSCLifetimeCharacter = "";
+            }
+         }
          if(snapshot != null && snapshot.hasOwnProperty("pageOffset"))
          {
             var offset:Number = Number(snapshot.pageOffset);
@@ -618,7 +628,12 @@ package
       private function LSCDrawExtras(snapshot:Object) : void
       {
          var groups:Array = [];
-         if((!this.LSCOptions.hasOwnProperty("lifetime_enabled") || int(this.LSCOptions.lifetime_enabled) == 1) && snapshot != null && snapshot.ready && (this.LSCLastName == "" || String(snapshot.character) == this.LSCLastName))
+         var lifetimeEnabled:Boolean = !this.LSCOptions.hasOwnProperty("lifetime_enabled") || int(this.LSCOptions.lifetime_enabled) == 1;
+         var awaitingConfirmation:Boolean = snapshot != null && Boolean(snapshot.awaitingConfirmation);
+         var matchingCache:Boolean = this.LSCLifetimePages.length > 0 &&
+            (this.LSCLastName == "" || this.LSCLifetimeCharacter == this.LSCLastName);
+         if(lifetimeEnabled && (!awaitingConfirmation || !matchingCache) && snapshot != null && snapshot.ready &&
+            (this.LSCLastName == "" || String(snapshot.character) == this.LSCLastName))
          {
             var lifetimeCatalog:Array = [{"label": "Hours Slept", "group": "general", "key": "counter_0"}, {"label": "Hours Waiting", "group": "general", "key": "counter_1"}, {"label": "Days Passed", "group": "general", "key": "counter_2"}, {"label": "Credits Found", "group": "general", "key": "counter_3"}, {"label": "Most Credits Carried", "group": "general", "key": "counter_4"}, {"label": "Chests Looted", "group": "general", "key": "counter_5"}, {"label": "Food Eaten", "group": "general", "key": "counter_6"}, {"label": "Chems Taken", "group": "general", "key": "counter_7"}, {"label": "Data Slates Read", "group": "general", "key": "counter_8"}, {"label": "Magazines Found", "group": "general", "key": "counter_9"}, {"label": "Speech Successes", "group": "general", "key": "counter_10"}, {"label": "Powers Learned", "group": "general", "key": "counter_11"}, {"label": "People Killed", "group": "combat", "key": "counter_12"}, {"label": "Creatures Killed", "group": "combat", "key": "counter_13"}, {"label": "Robots Killed", "group": "combat", "key": "counter_14"}, {"label": "Turrets Killed", "group": "combat", "key": "counter_15"}, {"label": "Critical Strikes", "group": "combat", "key": "counter_16"}, {"label": "Legendary Enemies Killed", "group": "combat", "key": "counter_17"}, {"label": "Jet Packs Exploded", "group": "combat", "key": "counter_18"}, {"label": "Sneak Attacks", "group": "combat", "key": "counter_19"}, {"label": "Powers Used", "group": "combat", "key": "counter_20"}, {"label": "Zero G Kills", "group": "combat", "key": "counter_21"}, {"label": "Locations Discovered", "group": "exploration", "key": "counter_22"}, {"label": "Locations Explored", "group": "exploration", "key": "counter_23"}, {"label": "Systems Visited", "group": "exploration", "key": "counter_24"}, {"label": "Planets Scanned", "group": "exploration", "key": "counter_25"}, {"label": "Planets Fully Surveyed", "group": "exploration", "key": "counter_26"}, {"label": "Planets Landed On", "group": "exploration", "key": "counter_27"}, {"label": "Flora Fully Scanned", "group": "exploration", "key": "counter_28"}, {"label": "Fauna Fully Scanned", "group": "exploration", "key": "counter_29"}, {"label": "Unique Creatures Scanned", "group": "exploration", "key": "counter_30"}, {"label": "Temples Found", "group": "exploration", "key": "counter_31"}, {"label": "Food Cooked", "group": "crafting", "key": "counter_32"}, {"label": "Drugs Crafted", "group": "crafting", "key": "counter_33"}, {"label": "Items Scrapped", "group": "crafting", "key": "counter_34"}, {"label": "Items Manufactured", "group": "crafting", "key": "counter_35"}, {"label": "Objects Built", "group": "crafting", "key": "counter_36"}, {"label": "Outposts Built", "group": "crafting", "key": "counter_37"}, {"label": "Cargo Links Established", "group": "crafting", "key": "counter_38"}, {"label": "Workshops Unlocked", "group": "crafting", "key": "counter_39"}, {"label": "Quests Completed", "group": "quests", "key": "counter_40"}, {"label": "Activities Completed", "group": "quests", "key": "counter_41"}, {"label": "Main Quests Completed", "group": "quests", "key": "counter_42"}, {"label": "Side Quests Completed", "group": "quests", "key": "counter_43"}, {"label": "Freestar Collective Quests Completed", "group": "quests", "key": "counter_44"}, {"label": "Crimson Fleet Quests Completed", "group": "quests", "key": "counter_45"}, {"label": "United Colonies Quests Completed", "group": "quests", "key": "counter_46"}, {"label": "Ryujin Industries Quests Completed", "group": "quests", "key": "counter_47"}, {"label": "Grav Jumps", "group": "ship", "key": "counter_48"}, {"label": "Ships Sold", "group": "ship", "key": "counter_49"}, {"label": "Ships Painted", "group": "ship", "key": "counter_50"}, {"label": "Ship Modules Built", "group": "ship", "key": "counter_51"}, {"label": "Ships Docked With", "group": "ship", "key": "counter_52"}, {"label": "Stations Docked With", "group": "ship", "key": "counter_53"}, {"label": "Ships Customized", "group": "ship", "key": "counter_54"}, {"label": "Ship Builder Credits Spent", "group": "ship", "key": "counter_55"}, {"label": "Largest Crew Size", "group": "ship", "key": "counter_56"}, {"label": "Max Ships Owned", "group": "ship", "key": "counter_57"}, {"label": "Times Arrested", "group": "crime", "key": "counter_58"}, {"label": "Trespasses", "group": "crime", "key": "counter_59"}, {"label": "Times Caught With Contraband", "group": "crime", "key": "counter_60"}, {"label": "Total Lifetime Bounty", "group": "crime", "key": "counter_61"}, {"label": "Largest Bounty", "group": "crime", "key": "counter_62"}, {"label": "Acts of Piracy", "group": "crime", "key": "counter_63"}, {"label": "Pockets Picked", "group": "crime", "key": "counter_64"}, {"label": "Locks Picked", "group": "crime", "key": "counter_65"}, {"label": "Items Stolen", "group": "crime", "key": "counter_66"}];
             var lifetimeGroups:Array = [];
@@ -635,9 +650,16 @@ package
             randomPool=randomPool.slice(0,randomPageLimit*4);
             for(var randomStart:int = 0;randomStart < randomPool.length;randomStart+=4)
                lifetimeGroups.push({title:"RANDOM HIGHLIGHTS",items:randomPool.slice(randomStart,randomStart+4)});
-            groups = groups.concat(lifetimeGroups);
+            if(lifetimeGroups.length > 0)
+            {
+               this.LSCLifetimePages = lifetimeGroups;
+               this.LSCLifetimeCharacter = String(snapshot.character);
+               matchingCache = true;
+            }
          }
-         var showSaveStats:Boolean = this.LSCEnabled("save_stats") && snapshot != null && !snapshot.ready && snapshot.saveLocation != null;
+         if(lifetimeEnabled && matchingCache)groups = this.LSCLifetimePages;
+         var showSaveStats:Boolean = groups.length == 0 && this.LSCEnabled("save_stats") &&
+            snapshot != null && !snapshot.ready && snapshot.saveLocation != null;
          if(groups.length == 0 && showSaveStats)
          {
             var saveItems:Array = [];
@@ -785,6 +807,9 @@ package
          return !isNaN(number) && number == 0;
       }
       private var LSCLifetimeSeed:Number = Math.random()*10000;
+      private var LSCLifetimeSession:Number = 0;
+      private var LSCLifetimePages:Array = [];
+      private var LSCLifetimeCharacter:String = "";
 
       private var LSCReadabilityPanel:Sprite;
       private var LSCStatPagesPresent:Boolean = false;

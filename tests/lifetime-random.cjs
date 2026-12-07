@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert');
-const source=fs.readFileSync('src/loading/LoadingMenu.as','utf8');
+const source=fs.readFileSync('src/loading/LoadingMenu.as','utf8').replace(/\r\n/g,'\n');
 const start=source.indexOf('var lifetimeCatalog:Array',source.indexOf('private function LSCDrawExtras'));
-const end=source.indexOf('groups = groups.concat(lifetimeGroups);',start);
+const end=source.indexOf('if(lifetimeGroups.length > 0)',start);
 const body=source.slice(start,end).replace(/var (\w+):\w+/g,'let $1').replace(/\bint\(/g,'Math.trunc(');
 Array.NUMERIC=16;Array.prototype.sortOn=function(key){return this.sort((a,b)=>a[key]-b[key]);};
 const run=new Function('snapshot','with(this){'+body+'return {catalog:lifetimeCatalog,pages:lifetimeGroups};}');
@@ -18,9 +18,39 @@ for(const file of ['src/settings-catalog.json','src/osf/loading-screen-configura
 }
 console.log('Passed: all 67 counters remain eligible despite legacy restrictions; random pages stay unique, honor page limits, filter zeros and omit empty pages. Removed selectors absent.');
 
-const gateLine=source.slice(source.indexOf('private function LSCDrawExtras')).split('\n').find(l=>l.trim().startsWith('if('));
-const gate=new Function('snapshot','return '+gateLine.trim().slice(3,-1).replace(/\bint\(/g,'Math.trunc(')+';');
-const current={ready:true,character:'Test'};ctx.LSCLastName='Test';
-ctx.LSCOptions.lifetime_enabled=0;assert.equal(gate.call(ctx,current),false);
-ctx.LSCOptions.lifetime_enabled=1;assert.equal(gate.call(ctx,current),true);
-delete ctx.LSCOptions.lifetime_enabled;assert.equal(gate.call(ctx,current),true);
+function method(name, args, until, tail=''){
+ const start=source.indexOf('{', source.indexOf('private function '+name+'('));
+ const end=until ? source.indexOf(until,start) : source.lastIndexOf('}',source.indexOf('private function LSCClockMode',start));
+ assert(end>start);
+ const body=source.slice(start+1,end)
+    .replace(/var (\w+):\w+/g,'let $1').replace(/\bint\(/g,'Math.trunc(')
+    .replace(/for each\(let (\w+) in /g,'for(let $1 of ');
+ return new Function(...args,body+tail);
+}
+const testDraw=method('LSCDrawExtras',['snapshot','getTimer'],'var selected:Array','return {groups,page,showSaveStats};');
+const readOptions=method('LSCReadOptions',['snapshot']);
+const base={...ctx,LSCLastName:'Test',LSCLifetimeSession:0,LSCLifetimePages:[],LSCLifetimeCharacter:'',
+ LSCTestManual:false,LSCTestPage:0,LSCTestNativeOffset:0,TRArtReadSnapshot(){},LSCEnabled(){return true;}};
+function read(snapshot){
+ readOptions.call(base,snapshot);
+ return testDraw.call(base,snapshot,()=>4000);
+}
+const settings={lifetime_enabled:1, page_count:4, hide_zero:0};
+const loading={...snapshot,settings,loadingSession:9,ready:true,character:'Test',pageOffset:0};
+let current=read(loading);
+assert.equal(current.groups.length,4);
+assert.equal(current.page,1);
+const previousPages=current.groups;
+const prompt={loadingSession:9,awaitingConfirmation:true,ready:false,settings,saveLocation:'New Atlantis'};
+assert.equal(read({...prompt,pageOffset:0}).groups,previousPages);
+current=read({...prompt,pageOffset:1});
+assert.equal(current.groups,previousPages);
+assert.equal(current.page,2);
+assert.equal(current.showSaveStats,false);
+assert.equal(read({...prompt,pageOffset:0}).page,1);
+assert.equal(read({...prompt,settings:{...settings,lifetime_enabled:0}}).showSaveStats,true);
+base.LSCLastName='Other';
+assert.notEqual(read(prompt).groups,previousPages);
+base.LSCLastName='Test';
+assert.equal(read({...prompt,loadingSession:10,saveLocation:null}).groups.length,0);
+console.log('Passed: a held load retains its lifetime pages and supports both paging directions. Disabled stats, other characters, and new loads do not reuse those pages.');

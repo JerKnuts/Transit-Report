@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Keep randomized lifetime stat pages visible and pageable while Exit confirmation waits for input.
+
 ## 1.2.2
 
 - Raised loading music gain by another 25% across all presets. The default remains 100%.

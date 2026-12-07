@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const source = fs.readFileSync('src/loading/LoadingMenu.as', 'utf8');
-const body = source.match(/private function LSCEnsureInitialSavePanel[^\n]*\s*\{([\s\S]*?)\n      \}/)[1];
+const body = source.match(/private function LSCEnsureFullPanel[^\n]*\s*\{([\s\S]*?)\n      \}/)[1];
 const ensurePanel = new Function('snapshot', body);
 const mainMenuLoad = { initialSaveLoad: true, loadingMenuOpen: true };
 const shortPanel = {
@@ -36,6 +36,15 @@ const noDataPanel = {
 };
 ensurePanel.call(noDataPanel, mainMenuLoad);
 assert.equal(noDataPanel.LeftText_mc.visible, true, 'A main-menu save load can open before client data arrives');
+
+const heldPanel = {
+  InMinimalMode: true, LSCShortMode: true,
+  LeftText_mc: { visible: false }, BlackRect_mc: { visible: false },
+};
+ensurePanel.call(heldPanel, { loadingMenuOpen: true, awaitingConfirmation: true });
+assert.equal(heldPanel.LSCShortMode, false, 'Held loads stay in the full panel after late minimal-mode data');
+assert.equal(heldPanel.LeftText_mc.visible, true);
+assert.equal(heldPanel.LSCInitialSaveLoad, undefined, 'Travel loads keep their own context');
 
 console.log('Passed: initial save fallback only opens on a main-menu save load and reports its new state once.');
 

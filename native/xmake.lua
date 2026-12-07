@@ -1,5 +1,5 @@
 set_project("LSCNativeBridge")
-set_version("1.2.2")
+set_version("1.2.3")
 set_arch("x64")
 set_languages("c++23")
 add_rules("mode.debug", "mode.release", "mode.releasedbg")

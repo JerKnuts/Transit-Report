@@ -64,9 +64,11 @@ namespace
         bool musicStarted{false};
         bool promptReported{false};
         int faction{-1};
+        std::uint64_t session{};
     };
     std::mutex g_confirmationMutex;
     LoadingConfirmation g_confirmation;
+    std::uint64_t g_loadingSession{};
 
     bool WaitForLoadingInput()
     {
@@ -83,6 +85,7 @@ namespace
         {
             std::scoped_lock lock(g_confirmationMutex);
             g_confirmation = {menu};
+            g_confirmation.session = ++g_loadingSession;
         }
         else if (message.type == RE::UI_MESSAGE_TYPE::kHide)
         {
@@ -726,9 +729,9 @@ namespace
                 }
             }
             const bool loadingMenuOpen = ui && ui->IsMenuOpen("LoadingMenu");
-            args.ret->SetMember("hideShortPanel", Value(fullActive && loadingMenuOpen));
             args.ret->SetMember("loadingMenuOpen", Value(loadingMenuOpen));
             bool awaitingConfirmation = false;
+            std::uint64_t loadingSession = 0;
             int resolvedFaction = -1;
             if (m_fullMenu)
             {
@@ -736,7 +739,12 @@ namespace
                 auto& loading = g_confirmation;
                 if (loading.menu == m_fullMenu)
                 {
-                    if (panelActive)loading.fullPanel = *panelActive;
+                    awaitingConfirmation = loading.state != Confirmation::idle &&
+                                           loading.state != Confirmation::closing;
+                    if (panelActive && !awaitingConfirmation)loading.fullPanel = *panelActive;
+                    // Save snapshot invalidation and late client data do not end a held full menu.
+                    fullActive = loading.fullPanel;
+                    loadingSession = loading.session;
                     if (loading.fullPanel && loading.faction < 0)
                     {
                         loading.faction = g_displaySettings.at("theme");
@@ -747,8 +755,6 @@ namespace
                         }
                     }
                     resolvedFaction = loading.faction;
-                    awaitingConfirmation = loading.state != Confirmation::idle &&
-                                           loading.state != Confirmation::closing;
                     const auto now = Clock::now();
                     loading.lastMoviePoll = now;
                     if (awaitingConfirmation && !loading.promptReported && args.argCount && args.args && args.args[0].IsObject())
@@ -784,6 +790,8 @@ namespace
                 }
             }
             args.ret->SetMember("awaitingConfirmation", Value(awaitingConfirmation));
+            args.ret->SetMember("loadingSession", Value(static_cast<double>(loadingSession)));
+            args.ret->SetMember("hideShortPanel", Value(fullActive && loadingMenuOpen));
             args.ret->SetMember("level",Value(uiValid?stats.level:0));
             args.ret->SetMember("xp",Value(uiValid?stats.xp:0));
             args.ret->SetMember("nextXP",Value(uiValid?stats.nextXP:0));
@@ -822,7 +830,7 @@ namespace
             }
             args.ret->SetMember("settings",display);
             DWORD foregroundProcess=0;
-            const bool menuActive=m_loadingMenu&&fullActive&&ui&&ui->IsMenuOpen("LoadingMenu")&&!ui->IsMenuOpen("Console");
+            const bool menuActive=m_loadingMenu&&fullActive&&loadingMenuOpen&&!ui->IsMenuOpen("Console");
             if(menuActive)GetWindowThreadProcessId(GetForegroundWindow(),&foregroundProcess);
             const bool active=menuActive&&foregroundProcess==GetCurrentProcessId();
             {
@@ -837,7 +845,7 @@ namespace
             setString("location",copy.location);
             setString("status",copy.status);
             setString("counterStatus",!copy.ready ? "WAITING FOR GAMEPLAY" : copy.extra.contains("counter_12") ? "CAPTURED" : "WAITING / NO CAPTURE");
-            setString("version","1.2.2");
+            setString("version","1.2.3");
         }
     };
 
@@ -913,9 +921,9 @@ namespace
         if(message->type!=SFSE::MessagingInterface::kPostPostLoad||g_started)return;
         g_started=true;
 #ifdef LSC_DIAGNOSTIC_NO_GAMEPLAY_READS
-        REX::WARN("Transit Report 1.2.2 DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.");
+        REX::WARN("Transit Report 1.2.3 DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.");
 #else
-        REX::INFO("Transit Report 1.2.2: normal lifetime capture; optional loading confirmation; settings backend selected by installer.");
+        REX::INFO("Transit Report 1.2.3: normal lifetime capture; optional loading confirmation; settings backend selected by installer.");
 #endif
         InitializeSettingsBackend();
 #ifdef LSC_DIAGNOSTIC_NO_SAVE_SELECTION
