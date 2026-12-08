@@ -166,6 +166,7 @@ namespace
     std::map<std::string,std::string> g_counterValues;
     std::map<std::string,std::string> g_sessionBaseline;
     std::string g_sessionMilestones;
+    std::string g_counterCharacter;
     struct CounterScan
     {
         bool active{false};
@@ -334,22 +335,30 @@ namespace
         g_counterScan.active=false;
     }
 
-    void ClearSnapshotLocked(std::string status)
+    void ForgetLifetimeCounters()
     {
+        g_counterValues.clear();g_sessionBaseline.clear();g_sessionMilestones.clear();g_counterCharacter.clear();
+    }
+
+    // keepCounters: the game's load event also follows ordinary travel, so the last
+    // lifetime values stay on screen until the next scan replaces them.
+    void ClearSnapshotLocked(std::string status,bool keepCounters=false)
+    {
+        if(!keepCounters)ForgetLifetimeCounters();
         std::scoped_lock lock(g_mutex);
+        if(g_snapshot.ready)REX::INFO("TR snapshot reset: {} ({} lifetime counters kept).",status,g_counterValues.size());
         const auto generation=g_snapshot.generation+1;
         g_snapshot=Snapshot{};
         g_snapshot.generation=generation;
         g_snapshot.status=std::move(status);
         g_uiStats=UIStats{};
-        g_fullPanelActive=false;g_counterReadySince={};g_nextCounterScan={};g_counterValues.clear();g_counterScan={};
-        g_sessionBaseline.clear();g_sessionMilestones.clear();
+        g_fullPanelActive=false;g_counterReadySince={};g_nextCounterScan={};g_counterScan={};
     }
 
-    void ClearSnapshot(std::string status)
+    void ClearSnapshotKeepingCounters(std::string status)
     {
         std::scoped_lock captureLock(g_captureMutex);
-        ClearSnapshotLocked(std::move(status));
+        ClearSnapshotLocked(std::move(status),true);
     }
 
     void CaptureGameplaySnapshot()
@@ -388,6 +397,13 @@ namespace
         next.status="pre-transition gameplay snapshot";
         next.captured=now;
         if(const auto* name=player->GetDisplayFullName())next.character=name;
+        // Kept values belong to one character; drop them when another one loads.
+        if(!next.character.empty())
+        {
+            if(!g_counterCharacter.empty()&&g_counterCharacter!=next.character)
+            {ForgetLifetimeCounters();g_counterScan={};g_counterReadySince={};g_nextCounterScan={};}
+            g_counterCharacter=next.character;
+        }
         CaptureLifetimeCounters();
         next.milestones=g_sessionMilestones;
         for(const auto& [key,value]:g_counterValues)next.extra[key]=value;
@@ -910,7 +926,7 @@ namespace
     {
         RE::BSEventNotifyControl ProcessEvent(const RE::TESLoadGameEvent&,RE::BSTEventSource<RE::TESLoadGameEvent>*) override
         {
-            ClearSnapshot("save loaded: waiting for fresh gameplay snapshot");
+            ClearSnapshotKeepingCounters("load event: waiting for fresh gameplay snapshot");
             return RE::BSEventNotifyControl::kContinue;
         }
     };

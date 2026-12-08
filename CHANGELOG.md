@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.6 (2026-12-07)
+
+- Lifetime stats are now kept between loads and refreshed in the background, so travelling again within a few seconds no longer gives a loading screen without them.
+- Session milestones now count from when you started playing that character, instead of restarting after each load.
+- The kept values are dropped at the main menu or when a different character loads. After loading an older save of the same character, the previous numbers can show until the refresh a few seconds later.
+- Check in game: after playing 30 seconds, fast travel twice back to back; both loading screens should show stats.
+
 ## 1.2.5 (2026-12-07)
 
 - Removed the "Returning to ..." messages and location tips on save loads. Starfield's own tips show there instead.

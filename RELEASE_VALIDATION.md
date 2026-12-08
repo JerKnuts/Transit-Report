@@ -1,6 +1,10 @@
+# 1.2.6 validation
+
+Build and automated checks only. In-game: after 30 seconds of play, fast travel twice in a row; both loading screens should show lifetime stats. The log should show "TR snapshot reset" lines with 66 counters kept. Returning to the main menu and loading another character must not show the first character's stats. Owner confirmed 1.2.6 working on 2026-12-07; the log shows two resets from the load event with 66 counters kept and no warnings. The different-character case was optional and not confirmed.
+
 # 1.2.5 validation
 
-The loading menu rebuilt without the location messages. In-game: load a save and confirm a normal Starfield tip appears with no "Returning to" text; once progress exists, only about one full load in four shows a milestone and the rest show Starfield tips.
+The loading menu rebuilt without the location messages. In-game: load a save and confirm a normal Starfield tip appears with no "Returning to" text; once progress exists, only about one full load in four shows a milestone and the rest show Starfield tips. Owner confirmed 1.2.5 working on 2026-12-07; the log shows 66 counters captured and no warnings. The milestone odds were not separately counted.
 
 # 1.2.4 validation
 

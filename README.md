@@ -2,7 +2,7 @@
 
 Loading screen customization for Starfield: randomized lifetime stats, faction themes with music, animated badges and indicators, custom artwork and a local clock.
 
-Current build is **1.2.5**.
+Current build is **1.2.6**.
 
 [Download on Nexus Mods](https://www.nexusmods.com/starfield/mods/18687) | [Source on GitHub](https://github.com/JerKnuts/Transit-Report)
 
