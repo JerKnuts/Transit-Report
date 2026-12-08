@@ -3,7 +3,7 @@
 Use Windows x64, Visual Studio 2022 C++ tools, xmake 3+, Java, JPEXS FFDec 26.4.0, Python 3 and Node.js. Run commands from the repository root. These tools are for building/testing; users do not need them to import artwork.
 
 1. Clear XSE_SF_MODS_PATH and XSE_SF_GAME_PATH to prevent automatic installation. Override LSC_COMMONLIBSF only deliberately; the normal build uses the vendored dependency.
-2. Run `xmake f -P native -m release --diagnostic_no_gameplay_reads=n -y`, then `xmake -P native -j4 -y`.
+2. Run `xmake f -c -P native -m release --diagnostic_no_gameplay_reads=n -y`, then `xmake -P native -j4 -y`.
 3. Run `powershell -File scripts/build-ui.ps1 -Java java -FFDec C:/Tools/ffdec/ffdec.jar`. The current branch builds two loading-screen SWFs and three settings-panel SWFs. It excludes main-menu and pause-menu replacements.
 4. Run the checks below, then `python scripts/package.py`. The FOMOD ZIP is written to dist/ using VERSION.
 5. Run `python tests/panel-package.py` against the resulting archive.

@@ -19,6 +19,8 @@ for theme in sorted((r/'assets/themes').iterdir()):
   copy(Path('assets/audio/factions')/track,Path('Core/Interface/TransitReport/Audio/Factions')/track)
 for f in (r/'build/ui/loading').glob('*.swf'):copy(f.relative_to(r),Path('Core/Interface')/f.name)
 assert (p/'Core/Interface/loadingmenu.swf').is_file(),'Run build-ui.ps1 first'
+# xmake only rewrites the version resource at configure time, so a stale plugin is possible.
+assert (v+'.0').encode('utf-16-le') in (r/'native/staged/SFSE/Plugins/LSCNativeBridge.dll').read_bytes(),f'Plugin is not version {v}: reconfigure with xmake f -c and rebuild'
 copy('native/staged/SFSE/Plugins/LSCNativeBridge.dll','Core/SFSE/Plugins/LSCNativeBridge.dll')
 for name in ['mainmenu_settingspanel.swf','settingspanel.swf','settingspanel_lrg.swf']:
  copy(Path('build/ui/gameplay')/name,Path('Options/Gameplay/Interface')/name)

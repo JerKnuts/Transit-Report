@@ -1,6 +1,14 @@
+# 1.2.5 validation
+
+The loading menu rebuilt without the location messages. In-game: load a save and confirm a normal Starfield tip appears with no "Returning to" text; once progress exists, only about one full load in four shows a milestone and the rest show Starfield tips.
+
+# 1.2.4 validation
+
+The native build reports 1.2.4.0 from VERSION. All twelve JavaScript and Python checks and the package check passed. In-game: quit Starfield from the main menu and from gameplay after a loading screen played music; the game should close promptly. Confirmed by the owner on 2026-12-07 (log shows v1.2.4.0, no errors). The unsupported-version message can only be confirmed on another Starfield version.
+
 # 1.2.3 validation
 
-Offline checks cover preserving lifetime pages across load completion, paging through the retained stats, and resetting the cached pages on a new load. In-game verification is pending.
+Offline checks cover preserving lifetime pages across load completion, paging through the retained stats, and resetting the cached pages on a new load. Confirmed in game by the owner on 2026-12-06 (log shows v1.2.3.0; exit confirmation held the screen and accepted input).
 
 # 1.2.2 release validation
 

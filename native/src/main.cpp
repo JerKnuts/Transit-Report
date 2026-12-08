@@ -49,7 +49,9 @@ namespace
     constexpr REL::Version kRuntime{1, 16, 244, 0};
     constexpr std::uint32_t kCreditForm = 0x0000000F;
     using Clock = std::chrono::steady_clock;
-    TransitReport::LoadingAudio g_loadingAudio;
+    // Never destroyed: releasing XAudio2 from a global destructor runs during
+    // process exit, where it can hang the game on quit. Windows reclaims it.
+    TransitReport::LoadingAudio& g_loadingAudio = *new TransitReport::LoadingAudio;
     bool g_loadingAudioAvailable=false;
 
     // Scoped to one full LoadingMenu. A queued replacement hide bypasses the hold.
@@ -845,7 +847,7 @@ namespace
             setString("location",copy.location);
             setString("status",copy.status);
             setString("counterStatus",!copy.ready ? "WAITING FOR GAMEPLAY" : copy.extra.contains("counter_12") ? "CAPTURED" : "WAITING / NO CAPTURE");
-            setString("version","1.2.3");
+            setString("version",TR_VERSION);
         }
     };
 
@@ -901,7 +903,7 @@ namespace
             RE::Scaleform::GFx::Value object;
             if(menu->uiMovie->asMovieRoot->GetVariable(&object,path)&&bind(object,path))return;
         }
-        REX::WARN("LSC menu has no accessible native bridge slot. Install the matching 0.6 test menu. Root path: {}",menu->GetRootPath()?menu->GetRootPath():"null");
+        REX::WARN("LSC menu has no accessible native bridge slot. Reinstall Transit Report with Replace so loadingmenu.swf and fadermenu.swf match this plugin. Root path: {}",menu->GetRootPath()?menu->GetRootPath():"null");
     }
 
     class LoadSink final:public RE::BSTEventSink<RE::TESLoadGameEvent>
@@ -921,9 +923,9 @@ namespace
         if(message->type!=SFSE::MessagingInterface::kPostPostLoad||g_started)return;
         g_started=true;
 #ifdef LSC_DIAGNOSTIC_NO_GAMEPLAY_READS
-        REX::WARN("Transit Report 1.2.3 DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.");
+        REX::WARN("Transit Report {} DIAGNOSTIC: all gameplay and lifetime-counter sampling disabled.",TR_VERSION);
 #else
-        REX::INFO("Transit Report 1.2.3: normal lifetime capture; optional loading confirmation; settings backend selected by installer.");
+        REX::INFO("Transit Report {}: normal lifetime capture; optional loading confirmation; settings backend selected by installer.",TR_VERSION);
 #endif
         InitializeSettingsBackend();
 #ifdef LSC_DIAGNOSTIC_NO_SAVE_SELECTION
@@ -958,8 +960,16 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* sfse)
 {
-    if(!sfse||sfse->RuntimeVersion()!=kRuntime)return false;
+    if(!sfse)return false;
+    // Open the log first so an unsupported game version leaves an explanation.
+    // Init reads no game addresses, so it is safe on any runtime.
     SFSE::Init(sfse,{.logName="LSCNativeBridge"});
+    if(const auto runtime=sfse->RuntimeVersion();runtime!=kRuntime)
+    {
+        REX::CRITICAL("Transit Report {} supports Starfield {} only; this game is {}. The plugin is not loaded.",
+            TR_VERSION,kRuntime.string(),runtime.string());
+        return false;
+    }
     const auto preferences=TRPreferencePath();
     const auto artwork=preferences.empty()?std::filesystem::path{}:preferences.parent_path()/L"Artwork";
     const auto data=TRGameDirectory()/L"Data";
@@ -972,7 +982,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* sfse)
     if(!menu||!tasks||!messaging)return false;
     menu->Register(OnMenuCreated);
     messaging->RegisterListener(OnSFSEMessage);
-    REX::INFO("LSC native bridge loaded for Starfield {}. Experimental, read-only.",kRuntime.string());
+    REX::INFO("Transit Report {} loaded for Starfield {}. Reads game data only; never writes saves.",TR_VERSION,kRuntime.string());
     return true;
 }
 

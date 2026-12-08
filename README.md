@@ -1,28 +1,8 @@
 # Transit Report
 
-Version 1.1.6 registers save-selection listeners after the main menu opens. An in-game test confirmed that manual save selection captured the save details and reached gameplay.
+Loading screen customization for Starfield: randomized lifetime stats, faction themes with music, animated badges and indicators, custom artwork and a local clock.
 
-Version 1.1.5 adds a full-screen fallback for save loads started from the main menu. It also logs which loading mode the game requests so intermittent black screens can be traced.
-
-In 1.1.4, **Initial save stats** toggles the save date, time, playtime and location on the first load. It defaults to On. **Loading music** plays the selected faction’s loop at low volume on full loading screens. Individual selections use *Far Horizon*. It defaults to On. **Hide zero-value stats** also defaults to On. By default, each full load picks a random faction theme and uses its character badge and background. These settings are available in OSF Settings and Gameplay Options, and on the installer’s **Display and pages** step if you choose **Neither - configure in installer**.
-
-The 1.1.4 Contextual Tips Test rotates tips for familiar cities, settlements and stations on the initial save load. Other saved locations show a short “Returning to…” message.
-
-The 1.1.2 Milestones Test adds location based tips to initial save loads and session milestones to later full loads. Turn on Loading Tips to see both. Milestones count progress since the first gameplay scan after loading a save. Counters refresh roughly every 15 seconds, so a change may appear on a later load. Starfield's regular tips appear when neither message is available.
-
-Playtime uses total hours and minutes, for example 1d 2h 15m becomes 26h 15m.
-
-Version 1.1.2 save details test: the initial loading screen can display Saved date/time, Playtime and Loading from when the matching save-menu data is available. Test both Continue and manually selecting an older save. In-game verification is pending. Published version remains 1.0.
-
-Loading screen customization for Starfield: randomized lifetime stats, faction themes, animated badges and indicators, custom artwork and a local clock.
-
-Current build is **1.2.3**.
-
-**Loading music volume** is available in OSF Settings, Gameplay Options, and the installer. Choose 50%, 75%, 100%, 125%, or 150%. The 100% default is 25% louder than in 1.2.1. Each preset scales from that new baseline.
-
-The **Exit confirmation** option defaults to Off. Turn it on to keep the full loading screen open after the game finishes loading. The bottom-right prompt shows the keyboard E keycap or Xbox A button immediately before Continue, based on the active input device. Press A on an XInput controller or E on the keyboard to return to gameplay. Loading hints stay in their original position and loading music plays until the screen closes.
-
-Each of the seven faction themes has three wallpapers. Each wallpaper stays fully visible for ten seconds before a 1.5-second crossfade.
+Current build is **1.2.5**.
 
 [Download on Nexus Mods](https://www.nexusmods.com/starfield/mods/18687) | [Source on GitHub](https://github.com/JerKnuts/Transit-Report)
 
@@ -33,10 +13,14 @@ Each of the seven faction themes has three wallpapers. Each wallpaper stays full
 - A/D and left/right on the controller D-pad change stat pages.
 - Seven faction themes: Constellation, Crimson Fleet, Freestar Collective, House Va'ruun, Ryujin Industries, Trackers Alliance and United Colonies.
 - Matching faction wallpapers and coin badges/indicators. Coins have a three-second tilt and a softer six-second glint sweep.
-- Constellation, Freestar Collective, House Va'ruun, Ryujin Industries, Trackers Alliance, and United Colonies start with a random wallpaper on each full load and crossfade to the other every five seconds. Each transition takes 1.5 seconds. Factions with one wallpaper show it throughout the load.
+- Each faction theme has three wallpapers. Each one stays up for ten seconds before a 1.5-second crossfade.
 - Theme > Random Each Load selects one faction shared by artwork slots set to Theme. Other artwork choices remain independent.
 - Individual Orbiting Star, Jump Gate and Signal Star badges/indicators; animated Orbital Chart, Grav-jump Tunnel and Survey Sweep backgrounds; original game artwork and Hidden options where available.
 - Independent badge/indicator sizes: 50%, 75%, 100%, 125%, 150%. Normal (100%) is the enlarged baseline, equal to the earlier 150% size.
+- **Loading music** (default On): each faction theme has its own loop on full loading screens; Individual selections use *Far Horizon*. Volume presets: 50%, 75%, 100%, 125%, 150%.
+- **Initial save stats** (default On): the first load of a save shows the save date and time, playtime (in total hours and minutes) and location.
+- **Exit confirmation** (default Off): keeps the finished loading screen open, with its stat pages, until you press E or controller A (XInput). The prompt follows the device you are using and music plays until the screen closes.
+- **Session milestones**: with Loading tips on, about one full load in four shows your progress this session, such as quests completed, in place of Starfield's tip. Counters refresh roughly every 15 seconds.
 - Optional character name/level, XP display, loading tips and a 12/24-hour local PC clock.
 - Custom PNG/JPG/JPEG images and animated GIFs, prepared automatically without a separate importer.
 - Short transitions show only the selected indicator; stat pages are reserved for full loading screens.

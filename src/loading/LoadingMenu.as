@@ -93,39 +93,7 @@ package
       private var LSCGameTip:String = "";
       private var LSCDisplayedTip:String = "";
       private var LSCTipSeed:Number = Math.random();
-      private const LSCLocationTips:Array = [
-         {match:/\bthe lodge\b/i, tips:[
-            "Check your mission list before heading out with Constellation.",
-            "Take a moment to sort your notes and choose your next lead."
-         ]},
-         {match:/\bthe well\b/i, tips:[
-            "Track your active mission if you're headed for a specific door.",
-            "Finish nearby errands before heading back to the surface."
-         ]},
-         {match:/\bnew atlantis\b/i, tips:[
-            "Use the transit system to get around the city.",
-            "Group your errands by district to save yourself a return trip.",
-            "Set an active mission before leaving the spaceport."
-         ]},
-         {match:/\bneon(?: core)?\b/i, tips:[
-            "Check your active mission before heading into the city.",
-            "If you have several stops, check which ones are on the way.",
-            "Leave some room in your pack if you're doing a shopping run."
-         ]},
-         {match:/\bakila city\b/i, tips:[
-            "Stock up before heading back out to explore.",
-            "Pick up supplies before following a lead beyond the city.",
-            "Check your mission list before crossing town."
-         ]},
-         {match:/\b(cydonia|hopetown|new homestead|paradiso)\b/i, tips:[
-            "Check your mission list for other stops nearby.",
-            "Before you leave, make sure you've picked up what you came for."
-         ]},
-         {match:/\b(the key|the den)\b/i, tips:[
-            "Check your cargo before leaving the station.",
-            "Pick your next destination before you undock."
-         ]}
-      ];
+      private const LSCMilestoneChance:Number = 0.25;
       private var LSCLoadEvents:uint = 0;
       private var LSCInventoryEvents:uint = 0;
       private var LSCMapEvents:uint = 0;
@@ -459,34 +427,15 @@ package
          var tip:String = this.LSCGameTip;
          if(snapshot != null && this.LSCEnabled("tips"))
          {
-            if(snapshot.saveLocation)
-            {
-               var location:String = String(snapshot.saveLocation);
-               tip = this.LSCSaveLocationTip(location);
-            }
-            else if(snapshot.sessionMilestones)
+            if(snapshot.sessionMilestones && this.LSCTipSeed < this.LSCMilestoneChance)
             {
                var milestones:Array = String(snapshot.sessionMilestones).split("\n");
-               tip = String(milestones[int(this.LSCTipSeed * milestones.length)]);
+               tip = String(milestones[int(this.LSCTipSeed / this.LSCMilestoneChance * milestones.length)]);
             }
          }
          if(tip == this.LSCDisplayedTip)return;
          this.LSCDisplayedTip = tip;
          GlobalFunc.SetText(this.LeftText_mc.LoadScreenText_tf,tip,false);
-      }
-
-      private function LSCSaveLocationTip(location:String) : String
-      {
-         var headline:String = "Returning to " + location.replace(/[.!?]+$/,"") + ".";
-         for each(var entry:Object in this.LSCLocationTips)
-         {
-            if(entry.match.test(location))
-            {
-               var tips:Array = entry.tips;
-               return headline + " " + String(tips[int(this.LSCTipSeed * tips.length)]);
-            }
-         }
-         return headline;
       }
 
       private function LSCEscape(value:String) : String
@@ -523,6 +472,7 @@ package
             if(session != this.LSCLifetimeSession)
             {
                this.LSCLifetimeSession = session;
+               this.LSCTipSeed = Math.random();
                this.LSCLifetimePages = [];
                this.LSCLifetimeCharacter = "";
             }

@@ -1,5 +1,4 @@
 set_project("LSCNativeBridge")
-set_version("1.2.3")
 set_arch("x64")
 set_languages("c++23")
 add_rules("mode.debug", "mode.release", "mode.releasedbg")
@@ -23,6 +22,12 @@ target("LSCNativeBridge")
         description = "Experimental read-only player snapshot for loading-screen information"
     })
     add_files("src/*.cpp")
+    -- The repository's VERSION file is the only place the plugin version is set.
+    on_load(function (target)
+        local version = io.readfile(path.join(os.projectdir(), "..", "VERSION")):trim()
+        target:set("version", version)
+        target:add("defines", 'TR_VERSION="' .. version .. '"')
+    end)
     if has_config("diagnostic_no_gameplay_reads") then
         add_defines("LSC_DIAGNOSTIC_NO_GAMEPLAY_READS")
     end

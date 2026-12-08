@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.5 (2026-12-07)
+
+- Removed the "Returning to ..." messages and location tips on save loads. Starfield's own tips show there instead.
+- Session milestones are now mixed in with Starfield's tips: about one full load in four shows a milestone, instead of every load once you had one.
+- The "Loading from" save detail and the Loading tips setting are unchanged.
+- Packaging now refuses a plugin built with an old version number.
+- Check in game: load a save and confirm the tip area shows a normal Starfield tip. Then, after finishing a quest or finding a location, do several full loads and confirm most show normal tips and only some show a milestone.
+
+## 1.2.4 (2026-12-06)
+
+- Fixed a possible hang when quitting Starfield: the loading-music engine is no longer shut down while the game exits.
+- On an unsupported Starfield version, LSCNativeBridge.log now says which version is required and which one is running, instead of staying silent.
+- The plugin now takes its version from the VERSION file, so the log and the loading screen can't show an outdated number.
+- Clearer log messages when the loading-screen files don't match the plugin.
+- Includes the 1.2.3 change, confirmed in game.
+
 ## 1.2.3
 
 - Keep randomized lifetime stat pages visible and pageable while Exit confirmation waits for input.

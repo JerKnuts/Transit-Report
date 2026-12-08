@@ -55,13 +55,11 @@ namespace TransitReport
             }
         }
 
-        ~LoadingAudio()
-        {
-            for (auto& track : m_tracks)
-                if (track.voice) track.voice->DestroyVoice();
-            if (m_master) m_master->DestroyVoice();
-            if (m_engine) m_engine->Release();
-        }
+        // Lives for the whole game session and is deliberately never destroyed.
+        // Tearing XAudio2 down during process exit can hang the game on quit.
+        LoadingAudio() = default;
+        LoadingAudio(const LoadingAudio&) = delete;
+        LoadingAudio& operator=(const LoadingAudio&) = delete;
 
     private:
         static constexpr float kBaseVolume = 0.1546875f;

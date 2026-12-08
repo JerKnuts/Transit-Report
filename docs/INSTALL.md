@@ -1,6 +1,6 @@
 # Installing Transit Report
 
-Version 1.2.3. Install the Transit Report 1.2.3 ZIP. The staging START HERE.txt identifies the current installer archive.
+Version 1.2.5. Install the Transit Report 1.2.5 ZIP.
 
 **Loading music volume** is available in OSF Settings, Gameplay Options, and the installer. Choose 50%, 75%, 100%, 125%, or 150%. The 100% default is 25% louder than in 1.2.1. Each preset scales from that new baseline.
 
